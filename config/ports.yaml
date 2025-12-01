@@ -1,0 +1,51 @@
+# path: nexus-auditor/config/ports.yaml
+ports:
+  - port: 22
+    service: ssh
+    risk: HIGH
+    description: "Remote administration access; brute-force & privilege escalation target."
+
+  - port: 21
+    service: ftp
+    risk: HIGH
+    description: "Often misconfigured; clear-text creds; legacy service."
+
+  - port: 80
+    service: http
+    risk: HIGH
+    description: "Public-facing web; common injection and exploit target."
+
+  - port: 443
+    service: https
+    risk: HIGH
+    description: "Public-facing web (encrypted); still vulnerable at app layer."
+
+  - port: 3306
+    service: mysql
+    risk: CRITICAL
+    description: "Database port; direct data access if exposed."
+
+  - port: 5432
+    service: postgresql
+    risk: CRITICAL
+    description: "Database port; should not be internet-exposed."
+
+  - port: 3389
+    service: rdp
+    risk: CRITICAL
+    description: "Remote desktop; high-value target for ransomware."
+
+  - port: 6379
+    service: redis
+    risk: CRITICAL
+    description: "In-memory DB; often left unauthenticated; data & code execution risk."
+
+  - port: 25
+    service: smtp
+    risk: MEDIUM
+    description: "Email relay; may be abused for spam or spoofing."
+
+  - port: 8080
+    service: http-alt
+    risk: HIGH
+    description: "Alternate web port; often runs management panels."
