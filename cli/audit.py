@@ -1,5 +1,6 @@
 # path: nexus-auditor/cli/audit.py
 import argparse
+import json
 from pathlib import Path
 from typing import List
 
@@ -7,7 +8,13 @@ from core.scan_engine import NetworkScanner
 from core.fingerprint import guess_service
 from core.risk_engine import RiskEngine
 from core.inventory import InventoryBuilder
-from core.report import print_human_report, build_json_report, save_json_report
+from core.report import (
+    print_human_report,
+    build_json_report,
+    save_json_report,
+    print_change_summary,
+)
+from core.change_detection import diff_baseline
 
 
 def parse_args() -> argparse.Namespace:
@@ -34,6 +41,15 @@ def parse_args() -> argparse.Namespace:
         "-o",
         "--output-json",
         help="Optional JSON report path (e.g. reports/nexus-report.json)",
+    )
+    p.add_argument(
+        "--baseline-json",
+        help="Existing JSON report to compare against for change detection.",
+    )
+    p.add_argument(
+        "--save-baseline",
+        help="Path to save this scan as a baseline JSON file "
+             "(e.g. data/baseline.json).",
     )
     return p.parse_args()
 
@@ -118,11 +134,35 @@ def main() -> None:
 
         host_results.append(host_scan)
 
+    # Build inventory with asset type and attack surface score
     inventory = InventoryBuilder().build(host_results)
+
+    # Print detailed report
     print_human_report(inventory)
 
+    # Build JSON representation once (used for baseline, export, etc.)
+    report_data = build_json_report(inventory)
+
+    # Change detection vs baseline, if provided
+    if args.baseline_json:
+        baseline_path = Path(args.baseline_json)
+        if baseline_path.exists():
+            with baseline_path.open("r", encoding="utf-8") as f:
+                baseline_data = json.load(f)
+            change_summary = diff_baseline(baseline_data, report_data)
+            print_change_summary(change_summary)
+        else:
+            print(f"[!] Baseline file not found: {baseline_path}")
+
+    # Save baseline if requested
+    if args.save_baseline:
+        baseline_out = Path(args.save_baseline)
+        baseline_out.parent.mkdir(parents=True, exist_ok=True)
+        save_json_report(report_data, str(baseline_out))
+        print(f"\n[+] Baseline saved to {baseline_out.resolve()}")
+
+    # Optional JSON report for this run
     if args.output_json:
-        report_data = build_json_report(inventory)
         out_path = Path(args.output_json)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         save_json_report(report_data, str(out_path))
